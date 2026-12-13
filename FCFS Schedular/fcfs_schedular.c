@@ -11,13 +11,11 @@
 #include <unistd.h>
 #endif
 
-int hash_pid(int pid)
-{
+int hash_pid(int pid){
     return pid % HASH_TABLE_SIZE;
 }
 
-PCB *table_find(const PCBTable *table, int pid)
-{
+PCB *table_find(const PCBTable *table, int pid){
     PCB *current = table->buckets[hash_pid(pid)];
 
     while (current != NULL) {
@@ -29,16 +27,14 @@ PCB *table_find(const PCBTable *table, int pid)
     return NULL;
 }
 
-void table_insert(PCBTable *table, PCB *process)
-{
+void table_insert(PCBTable *table, PCB *process){
     int bucket_index = hash_pid(process->pid);
 
     process->next_in_bucket = table->buckets[bucket_index];
     table->buckets[bucket_index] = process;
 }
 
-void table_free_all(PCBTable *table)
-{
+void table_free_all(PCBTable *table){
     for (int bucket_index = 0; bucket_index < HASH_TABLE_SIZE; bucket_index++) {
         PCB *current = table->buckets[bucket_index];
 
@@ -51,20 +47,17 @@ void table_free_all(PCBTable *table)
     }
 }
 
-void queue_init(Queue *queue)
-{
+void queue_init(Queue *queue){
     queue->head = NULL;
     queue->tail = NULL;
     queue->size = 0;
 }
 
-bool queue_is_empty(const Queue *queue)
-{
+bool queue_is_empty(const Queue *queue){
     return queue->size == 0;
 }
 
-void queue_push(Queue *queue, PCB *process)
-{
+void queue_push(Queue *queue, PCB *process){
     QueueNode *new_node = malloc(sizeof(QueueNode));
 
     if (new_node == NULL) {
@@ -84,8 +77,7 @@ void queue_push(Queue *queue, PCB *process)
     queue->size++;
 }
 
-PCB *queue_pop(Queue *queue)
-{
+PCB *queue_pop(Queue *queue){
     if (queue->head == NULL) {
         return NULL;
     }
@@ -103,8 +95,7 @@ PCB *queue_pop(Queue *queue)
 }
 
 // Removes the process with the given PID from anywhere in the queue. 
-bool queue_remove(Queue *queue, int pid)
-{
+bool queue_remove(Queue *queue, int pid){
     QueueNode *previous = NULL;
     QueueNode *current = queue->head;
 
@@ -131,8 +122,7 @@ bool queue_remove(Queue *queue, int pid)
 
 
 // Accepts "-" as 0 so the tables in the assignment can be pasted as is. 
-bool parse_number(const char *text, int *result)
-{
+bool parse_number(const char *text, int *result){
     if (strcmp(text, "-") == 0) {
         *result = 0;
         return true;
@@ -148,8 +138,7 @@ bool parse_number(const char *text, int *result)
     return true;
 }
 
-bool is_kill_keyword(const char *text)
-{
+bool is_kill_keyword(const char *text){
     const char *keyword = "KILL";
 
     if (strlen(text) != strlen(keyword)) {
@@ -163,8 +152,7 @@ bool is_kill_keyword(const char *text)
     return true;
 }
 
-PCB *create_pcb(const char *name, int pid, int cpu_burst, int io_start_time, int io_duration)
-{
+PCB *create_pcb(const char *name, int pid, int cpu_burst, int io_start_time, int io_duration){
     PCB *process = calloc(1, sizeof(PCB));
 
     if (process == NULL) {
@@ -180,8 +168,7 @@ PCB *create_pcb(const char *name, int pid, int cpu_burst, int io_start_time, int
     return process;
 }
 
-void read_input(PCBTable *table, Scheduler *scheduler,PCB *input_order[], int *process_count,KillEvent kill_events[], int *kill_count)
-{
+void read_input(PCBTable *table, Scheduler *scheduler,PCB *input_order[], int *process_count,KillEvent kill_events[], int *kill_count){
     char line[MAX_LINE_LENGTH];
 
     printf("Enter processes as: <name> <pid> <burst> <io_start> <io_duration>\n");
@@ -245,8 +232,7 @@ void read_input(PCBTable *table, Scheduler *scheduler,PCB *input_order[], int *p
     }
 }
 
-void scheduler_init(Scheduler *scheduler)
-{
+void scheduler_init(Scheduler *scheduler){
     queue_init(&scheduler->ready_queue);
     queue_init(&scheduler->waiting_queue);
     queue_init(&scheduler->terminated_queue);
@@ -255,13 +241,11 @@ void scheduler_init(Scheduler *scheduler)
     scheduler->terminated_count = 0;
 }
 
-bool process_has_io(const PCB *process)
-{
+bool process_has_io(const PCB *process){
     return process->io_start_time > 0 && process->io_duration > 0;
 }
 
-void terminate_process(Scheduler *scheduler, PCB *process, bool killed)
-{
+void terminate_process(Scheduler *scheduler, PCB *process, bool killed){
     process->state = STATE_TERMINATED;
     process->was_killed = killed;
     process->completion_time = scheduler->clock;
@@ -270,8 +254,7 @@ void terminate_process(Scheduler *scheduler, PCB *process, bool killed)
 }
 
 // A kill is applied at the start of its tick, wherever the process is
-void apply_kill(Scheduler *scheduler, PCBTable *table, int pid)
-{
+void apply_kill(Scheduler *scheduler, PCBTable *table, int pid){
     PCB *process = table_find(table, pid);
 
     if (process == NULL || process->state == STATE_TERMINATED) {
@@ -293,8 +276,7 @@ void apply_kill(Scheduler *scheduler, PCBTable *table, int pid)
 }
 
 // I/O of every waiting process runs in parallel, so all of them tick down. 
-void advance_io(Scheduler *scheduler)
-{
+void advance_io(Scheduler *scheduler){
     int waiting_count = scheduler->waiting_queue.size;
 
     for (int index = 0; index < waiting_count; index++) {
@@ -314,8 +296,7 @@ void advance_io(Scheduler *scheduler)
 }
 
 // Checks what the running process does at the end of the tick it just used.
-void update_running_process(Scheduler *scheduler)
-{
+void update_running_process(Scheduler *scheduler){
     PCB *process = scheduler->running_process;
 
     if (process == NULL) {
@@ -337,8 +318,7 @@ void update_running_process(Scheduler *scheduler)
 }
 
 void run_simulation(Scheduler *scheduler, PCBTable *table, int process_count,
-                           const KillEvent kill_events[], int kill_count)
-{
+                           const KillEvent kill_events[], int kill_count){
     printf("\n--- Execution timeline ---\n");
 
     while (scheduler->terminated_count < process_count) {
@@ -377,8 +357,7 @@ void run_simulation(Scheduler *scheduler, PCBTable *table, int process_count,
     }
 }
 
-void print_results(Scheduler *scheduler, int process_count)
-{
+void print_results(Scheduler *scheduler, int process_count){
     PCB *finished[MAX_PROCESSES];
     int finished_count = 0;
     bool any_killed = false;
@@ -448,8 +427,7 @@ void print_results(Scheduler *scheduler, int process_count)
 }
 
 
-int main(void)
-{
+int main(void){
     PCBTable table;
     Scheduler scheduler;
     PCB *input_order[MAX_PROCESSES];
