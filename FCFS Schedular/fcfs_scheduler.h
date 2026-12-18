@@ -1,6 +1,8 @@
 #ifndef FCFS_SCHEDULER_H
 #define FCFS_SCHEDULER_H
 
+/* Constants and data types shared by every module of the scheduler. */
+
 #include <stdbool.h>
 
 #define HASH_TABLE_SIZE         31
@@ -65,32 +67,5 @@ typedef struct {
     int clock;
     int terminated_count;
 } Scheduler;
-
-int hash_pid(int pid);
-PCB *table_find(const PCBTable *table, int pid);
-void table_insert(PCBTable *table, PCB *process);
-void table_free_all(PCBTable *table);
-
-void queue_init(Queue *queue);
-bool queue_is_empty(const Queue *queue);
-void queue_push(Queue *queue, PCB *process);
-PCB *queue_pop(Queue *queue);
-bool queue_remove(Queue *queue, int pid);
-
-bool parse_number(const char *text, int *result);
-bool is_kill_keyword(const char *text);
-PCB *create_pcb(const char *name, int pid, int cpu_burst, int io_start_time, int io_duration);
-void read_input(PCBTable *table, Scheduler *scheduler, PCB *input_order[],
-                int *process_count, KillEvent kill_events[], int *kill_count);
-
-void scheduler_init(Scheduler *scheduler);
-bool process_has_io(const PCB *process);
-void terminate_process(Scheduler *scheduler, PCB *process, bool killed);
-void apply_kill(Scheduler *scheduler, PCBTable *table, int pid);
-void advance_io(Scheduler *scheduler);
-void update_running_process(Scheduler *scheduler);
-void run_simulation(Scheduler *scheduler, PCBTable *table, int process_count,
-                    const KillEvent kill_events[], int kill_count);
-void print_results(Scheduler *scheduler, int process_count);
 
 #endif
